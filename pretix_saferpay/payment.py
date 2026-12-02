@@ -1,4 +1,3 @@
-import hashlib
 import json
 import logging
 from decimal import Decimal
@@ -615,9 +614,7 @@ class SaferpayMethod(BasePaymentProvider):
                     kwargs={
                         "order": payment.order.code,
                         "payment": payment.pk,
-                        "hash": hashlib.sha1(
-                            payment.order.secret.lower().encode()
-                        ).hexdigest(),
+                        "hash": payment.order.tagged_secret(f"plugins:pretix_saferpay:return:{payment.pk}"),
                     },
                 ),
             },

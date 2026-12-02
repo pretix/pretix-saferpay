@@ -240,6 +240,8 @@ class ReturnView(SaferpayOrderView, View):
 
 @method_decorator(csrf_exempt, "dispatch")
 class LegacyWebhookView(View):
+    # TODO: remove after pretix 2027.06
+
     def get(self, request, *args, **kwargs):
         if kwargs.get("action") == "success":
             from .tasks import capture_task

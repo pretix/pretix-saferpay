@@ -8,7 +8,7 @@ event_patterns = [
         "saferpay/",
         include(
             [
-                event_url(
+                event_url(  # TODO: remove after pretix 2027.06
                     r"^webhook/(?P<payment>[0-9]+)/(?P<action>[^/]+)/$",
                     LegacyWebhookView.as_view(),
                     name="legacywebhook",

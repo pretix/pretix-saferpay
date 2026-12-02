@@ -239,7 +239,31 @@ class ReturnView(SaferpayOrderView, View):
 
 
 @method_decorator(csrf_exempt, "dispatch")
-class WebhookView(View):
+class LegacyWebhookView(View):
+    def get(self, request, *args, **kwargs):
+        if kwargs.get("action") == "success":
+            from .tasks import capture_task
+
+            capture_task.apply_async(args=(self.payment.pk,), countdown=30)
+        elif kwargs.get("action") == "fail":
+            self.payment.fail(log_data={"reason": "Webhook called with action=fail"})
+
+        return HttpResponse(status=200)
+
+    @cached_property
+    def payment(self):
+        return get_object_or_404(
+            OrderPayment.objects.filter(order__event=self.request.event),
+            pk=self.kwargs["payment"],
+            provider__startswith="saferpay",
+        )
+
+
+@method_decorator(csrf_exempt, "dispatch")
+class WebhookView(SaferpayOrderView, View):
+    def tag_for_secret(self):
+        return f'plugins:pretix_saferpay:webhook:{self.kwargs['action']}:{self.kwargs['payment']}'
+
     def get(self, request, *args, **kwargs):
         if kwargs.get("action") == "success":
             from .tasks import capture_task

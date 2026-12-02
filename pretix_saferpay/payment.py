@@ -619,25 +619,23 @@ class SaferpayMethod(BasePaymentProvider):
                 ),
             },
             "Notification": {
-                "SuccessNotifyUrl": build_absolute_uri(
-                    self.event,
-                    "plugins:pretix_saferpay:webhook",
-                    kwargs={
-                        "payment": payment.pk,
-                        "action": "success",
-                    },
-                ),
-                "FailNotifyUrl": build_absolute_uri(
-                    self.event,
-                    "plugins:pretix_saferpay:webhook",
-                    kwargs={
-                        "payment": payment.pk,
-                        "action": "fail",
-                    },
-                ),
+                "SuccessNotifyUrl": self._webhook_url(payment, "success"),
+                "FailNotifyUrl": self._webhook_url(payment, "fail"),
             },
         }
         return b
+
+    def _webhook_url(self, payment, action):
+        return build_absolute_uri(
+            self.event,
+            "plugins:pretix_saferpay:webhook",
+            kwargs={
+                "order": payment.order.code,
+                "payment": payment.pk,
+                "action": action,
+                "hash": payment.order.tagged_secret(f"plugins:pretix_saferpay:webhook:{action}:{payment.pk}"),
+            },
+        )
 
     def execute_payment(self, request: HttpRequest, payment: OrderPayment):
         try:

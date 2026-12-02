@@ -1,7 +1,7 @@
 from django.urls import include, path
 from pretix.multidomain import event_url
 
-from .views import ReturnView, WebhookView, redirect_view
+from .views import ReturnView, LegacyWebhookView, WebhookView, redirect_view
 
 event_patterns = [
     path(
@@ -10,6 +10,12 @@ event_patterns = [
             [
                 event_url(
                     r"^webhook/(?P<payment>[0-9]+)/(?P<action>[^/]+)/$",
+                    LegacyWebhookView.as_view(),
+                    name="legacywebhook",
+                    require_live=False,
+                ),
+                event_url(
+                    r"^webhook/(?P<order>[^/]+)/(?P<payment>[0-9]+)/(?P<action>[^/]+)/(?P<hash>[^/]+)/$",
                     WebhookView.as_view(),
                     name="webhook",
                     require_live=False,

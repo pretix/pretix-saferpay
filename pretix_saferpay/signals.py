@@ -1,8 +1,11 @@
 import logging
 from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
+
+from pretix.base.logentrytype_registry import log_entry_types
+from pretix.base.logentrytypes import OrderLogEntryType
 from pretix.base.settings import settings_hierarkey
-from pretix.base.signals import logentry_display, register_payment_providers
+from pretix.base.signals import register_payment_providers
 
 logger = logging.getLogger(__name__)
 
@@ -37,18 +40,14 @@ def register_payment_provider(sender, **kwargs):
     ]
 
 
-@receiver(signal=logentry_display, dispatch_uid="saferpay_logentry_display")
-def pretixcontrol_logentry_display(sender, logentry, **kwargs):
-    if not logentry.action_type.startswith("pretix_saferpay.event"):
-        return
-
-    plains = {
-        "paid": _("Payment captured."),
-        "authorized": _("Payment authorized."),
-    }
-    text = plains.get(logentry.action_type[22:], None)
-    if text:
-        return _("Saferpay reported an event: {}").format(text)
+@log_entry_types.new_from_dict({
+    "pretix_saferpay.event.paid": _("Payment captured."),
+    "pretix_saferpay.event.captured": _("Payment captured."),
+    "pretix_saferpay.event.authorized": _("Payment authorized."),
+})
+class SaferpayEventLogEntryType(OrderLogEntryType):
+    def display(self, logentry, data):
+        return _("Saferpay reported an event: {}").format(self.plain)
 
 
 settings_hierarkey.add_default("payment_saferpay_method_cc", True, bool)
